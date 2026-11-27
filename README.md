@@ -68,7 +68,7 @@
   </tr>
 </table>
 
-截图用的是演示数据，页面顶部有「演示数据」标记。真实模式会显示实际机器人和流程名。
+截图仅用于展示界面布局；运行时看板只展示后端返回的实际数据。
 
 ## 需要什么
 
@@ -78,13 +78,9 @@
 
 ## 跑起来
 
-### 先看看长什么样
+### 启动看板
 
-不用装任何东西，浏览器直接打开 `backend/app/board.html`。
-
-页面发现自己是 `file://` 打开的，会自动进演示模式。里面的数据是内联的假数据，但四个标签页、三段筛选、详情抽屉都能点。
-
-### 接真实数据
+看板需要通过后端访问。仅打开 `backend/app/board.html` 文件不会加载机器人或流程信息；服务不可用时页面会显示连接错误，不会填入样例数据。
 
 ```bash
 cd backend
@@ -92,12 +88,11 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-打开 `backend/.env`，把这两行填上：
+在 `backend/.env` 中填写影刀企业版 API KEY：
 
 ```ini
 YINGDAO_ACCESS_KEY_ID=你的 accessKeyId
 YINGDAO_ACCESS_KEY_SECRET=你的 accessKeySecret
-YINGDAO_MOCK=0
 ```
 
 启动：
@@ -110,11 +105,11 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 - 浏览器打开 `http://localhost:8000`，根路径会跳到 `/board`
 - 接口文档在 `http://localhost:8000/docs`
-- 健康检查 `GET /health`，返回里能看到当前是不是 mock 模式
+- 健康检查 `GET /health`，确认服务状态
 
 第一次会弹登录，默认账号 `admin` / `admin123`。进去之后第一件事是改密码，默认配置下不改密码其他接口会被拦住。
 
-手上没有 key 也能跑。`YINGDAO_MOCK` 留着 `1`，用的就是内置假数据，全部功能都能点。
+运行服务只显示真实后端数据；缺少有效凭证时，数据请求会报错，不会显示测试记录。
 
 ### 手机上看
 
@@ -134,7 +129,6 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 | `YINGDAO_ACCESS_KEY_ID` | 空 | 影刀开放 API 凭证 |
 | `YINGDAO_ACCESS_KEY_SECRET` | 空 | 同上，这个绝对不能提交 |
 | `YINGDAO_BASE_URL` | `https://api.yingdao.com` | 专有云换成自己的地址 |
-| `YINGDAO_MOCK` | `1` | `1` 用假数据，`0` 调真实接口 |
 | `SUPER_ADMIN_USERNAME` | `admin` | 第一次建账号库时创建的超管 |
 | `SUPER_ADMIN_PASSWORD` | `admin123` | 上线前必须改 |
 | `AUTH_REQUIRED` | `1` | 设 `0` 关掉全站登录，只用于本地调试 |
@@ -142,7 +136,7 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 | `ADMIN_TOKEN` | 空 | 改影刀凭证时要额外带的口令 |
 | `CALLBACK_TOKEN` | 空 | 影刀回调校验，上线必配 |
 | `ALLOW_REMOTE_CONTROL` | `1` | 设 `0` 关掉所有写操作 |
-| `STRICT_REAL` | `0` | 设 `1` 时没有凭证直接启动失败，不会偷偷退回假数据 |
+| `STRICT_REAL` | `0` | 设 `1` 时没有真实凭证会拒绝启动 |
 | `ENABLE_POLLER` | `1` | 设 `0` 关掉后台轮询 |
 | `POLL_INTERVAL` | `5` | 轮询间隔，单位秒 |
 | `SESSION_TTL_HOURS` | `12` | 登录态有效期 |

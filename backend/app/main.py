@@ -100,9 +100,10 @@ def create_app(
     store: MockStore | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
-    if settings.strict_real and settings.mock_mode:
+    has_credentials = bool(settings.access_key_id and settings.access_key_secret)
+    if settings.strict_real and (settings.mock_mode or not has_credentials):
         raise RuntimeError(
-            "STRICT_REAL=1 但当前为 MOCK 模式（凭证缺失或 YINGDAO_MOCK=1），拒绝以假数据启动"
+            "STRICT_REAL=1 时必须配置真实影刀凭证，拒绝启动"
         )
     owns_client = client is None
     client = client or YingdaoClient(settings, mock_store=store)
@@ -596,9 +597,8 @@ def create_app(
 
         os.environ["YINGDAO_ACCESS_KEY_ID"] = key
         os.environ["YINGDAO_ACCESS_KEY_SECRET"] = secret
-        forced_mock = os.getenv("YINGDAO_MOCK", "").strip().lower() in {"1", "true", "yes", "on"}
         new_settings = replace(s, access_key_id=key, access_key_secret=secret,
-                               mock_mode=True if forced_mock else False)
+                               mock_mode=False)
         new_client = YingdaoClient(new_settings)
         old_client = app.state.client
         app.state.settings = new_settings

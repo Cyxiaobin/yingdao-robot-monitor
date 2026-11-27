@@ -433,6 +433,10 @@
   padding: 20rpx 10rpx 14rpx;
 }
 .section-title { font-size: 27rpx; font-weight: 600; color: #26233c; }
+.settings-conn { display: flex; align-items: center; gap: 8rpx; padding: 7rpx 16rpx; border-radius: 28rpx; background: #f0eff6; color: #817e95; font-size: 21rpx; }
+.settings-conn .chip-dot { width: 12rpx; height: 12rpx; margin: 0; background: #a4a1b3; }
+.settings-conn.on { color: #27845b; background: #e8f7ef; }
+.settings-conn.on .chip-dot { background: #38b879; }
 .form-card { padding: 26rpx 30rpx; }
 .form-label {
   display: block;

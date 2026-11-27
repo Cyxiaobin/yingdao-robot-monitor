@@ -139,7 +139,7 @@ function safeOverview(raw) {
 
 function formatSnapshot(snapshot, now) {
   const data = snapshot || {};
-  // 后端已按当天过滤；这里兜底旧版服务端 / 演示数据里的跨天记录
+  // 后端已按当天过滤；这里兜底旧版服务端返回的跨天记录
   const runs = filterFormatted(
     (data.runs || []).map(function (r) { return formatRun(r, now); }),
     new Date(now || Date.now())

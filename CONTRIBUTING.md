@@ -9,7 +9,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-没有影刀凭证也能开发，`.env` 里设 `YINGDAO_MOCK=1` 就会用内置 mock 数据跑。
+服务仅连接真实影刀 API。单元测试通过 `backend/tests/` 中隔离的 fixture 构造响应，不需要访问影刀或读取真实凭证。
 
 ## 改完先跑测试
 
@@ -39,7 +39,7 @@ node miniprogram/tests/static-check.js
 **文案**
 
 - 界面和示例数据里不要出现真实公司名、真实业务系统名、真实人名
-- 演示数据统一用 `RPABOT01@demo` 这类占位账号，IP 用 `10.0.0.x` / `192.168.1.x`
+- UI 不内嵌机器人、运行记录或流程样例；自动化测试数据仅放在隔离的测试 fixture 中
 
 ## 提交信息
 

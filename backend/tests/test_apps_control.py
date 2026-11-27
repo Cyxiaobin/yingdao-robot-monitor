@@ -126,7 +126,6 @@ def test_save_credentials_writes_env_and_hot_reloads(api, monkeypatch, tmp_path)
     target = tmp_path / ".env"
     target.write_text("POLL_INTERVAL=5\nYINGDAO_ACCESS_KEY_ID=old\n", encoding="utf-8")
     monkeypatch.setattr(main_module, "_ENV_PATH", target)
-    monkeypatch.setenv("YINGDAO_MOCK", "1")   # 保存后仍保持 MOCK，避免真实网络
     # save 会写 os.environ，交给 monkeypatch 在用例结束后恢复，避免污染其他用例
     monkeypatch.setenv("YINGDAO_ACCESS_KEY_ID", "PLACEHOLDER")
     monkeypatch.setenv("YINGDAO_ACCESS_KEY_SECRET", "PLACEHOLDER")
@@ -144,13 +143,13 @@ def test_save_credentials_writes_env_and_hot_reloads(api, monkeypatch, tmp_path)
     assert "YINGDAO_ACCESS_KEY_ID=NEW_KEY_ID@platform" in text
     assert "old" not in text
     assert api.app.state.settings.access_key_id == "NEW_KEY_ID@platform"
+    assert api.app.state.settings.mock_mode is False
     assert api.app.state.aggregator.client is api.app.state.client
     assert api.app.state.catalog.client is api.app.state.client
 
 
 def test_save_credentials_requires_admin_token(settings, store, client, monkeypatch, tmp_path):
     monkeypatch.setattr(main_module, "_ENV_PATH", tmp_path / ".env")
-    monkeypatch.setenv("YINGDAO_MOCK", "1")
     monkeypatch.setenv("YINGDAO_ACCESS_KEY_ID", "PLACEHOLDER")
     monkeypatch.setenv("YINGDAO_ACCESS_KEY_SECRET", "PLACEHOLDER")
     locked = replace(settings, admin_token="letmein")

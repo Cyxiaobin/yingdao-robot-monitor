@@ -37,7 +37,7 @@ class Settings:
     access_key_secret: str = ""
     base_url: str = "https://api.yingdao.com"
     poll_interval: float = 5.0
-    mock_mode: bool = True
+    mock_mode: bool = False
     enable_poller: bool = True
     admin_token: str = ""        # 设置页保存密钥时的管理口令；为空表示不启用（仅建议内网）
     allow_control: bool = True   # 是否允许远程启动/重试/停止
@@ -57,10 +57,8 @@ class Settings:
         _load_dotenv(_DOTENV_PATH)
         key = os.getenv("YINGDAO_ACCESS_KEY_ID", "").strip()
         secret = os.getenv("YINGDAO_ACCESS_KEY_SECRET", "").strip()
-        has_credentials = bool(key and secret)
-
-        # 无密钥时强制 MOCK，避免误向影刀发真实请求；有密钥时按 YINGDAO_MOCK 决定
-        mock_mode = True if not has_credentials else _flag("YINGDAO_MOCK", False)
+        # 运行服务始终连接真实影刀 API；测试数据只由测试代码显式注入。
+        mock_mode = False
 
         try:
             interval = float(os.getenv("POLL_INTERVAL", "5") or 5)

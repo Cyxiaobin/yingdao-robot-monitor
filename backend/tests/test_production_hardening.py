@@ -1,6 +1,6 @@
 """生产安全加固回归测试（2026-11-18）。
 
-覆盖：回调令牌校验 / 强制改密 / 写操作仅管理员 / STRICT_REAL 拒绝 MOCK 启动。
+覆盖：回调令牌校验 / 强制改密 / 写操作仅管理员 / STRICT_REAL 拒绝测试模式启动。
 全部 MOCK + 临时账号库，无需网络与真实密钥。
 """
 from __future__ import annotations
@@ -136,7 +136,8 @@ def test_strict_real_refuses_mock_startup(store):
 
 
 def test_strict_real_allows_real_mode(tmp_path, store):
-    s = Settings(mock_mode=False, enable_poller=False, strict_real=True,
+    s = Settings(access_key_id="test-key", access_key_secret="test-secret",
+                 mock_mode=False, enable_poller=False, strict_real=True,
                  auth_users_file=str(tmp_path / "users.json"))
     app = create_app(settings=s, client=YingdaoClient(s, mock_store=store), store=store)
     assert app.state.settings.strict_real is True

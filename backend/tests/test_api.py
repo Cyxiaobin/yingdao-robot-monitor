@@ -69,10 +69,11 @@ def test_board_ui_covers_six_features(api):
         "流程搜索": "/api/apps/search",
         "远程运行": "/api/control/start",
         "密钥配置": "/api/settings/credentials",
-        "静态预览": "location.protocol === 'file:'",
+        "后端离线状态": "服务不可用",
     }
     for label, marker in features.items():
         assert marker in html, f"看板缺少：{label}"
+    assert "demoResponse" not in html and "RPABOT01@demo" not in html
     for secret_marker in ("AKDEMO", "SECdemo99", "accessKeySecret\":\"AKDEMO"):
         assert secret_marker not in html, "看板里出现密钥明文"
 

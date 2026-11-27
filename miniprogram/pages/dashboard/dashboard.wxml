@@ -174,7 +174,7 @@
       <view class="note">运行会在影刀生产环境真实启动流程，请先确认业务影响；应用不存在或未发布时后端会直接拒绝。</view>
     </block>
     <block wx:else>
-      <view class="section-head"><text class="section-title">后端连接</text></view>
+      <view class="section-head"><text class="section-title">后端服务</text><view class="settings-conn {{connected ? 'on' : ''}}"><view class="chip-dot"></view><text>{{connected ? '已连接' : '未连接'}}</text></view></view>
       <view class="card form-card">
         <text class="form-label">后端地址</text>
         <input class="form-input" value="{{baseInput}}" bindinput="onBaseInput"
@@ -192,7 +192,6 @@
       <view class="section-head"><text class="section-title">影刀开放 API 凭证</text></view>
       <view class="card form-card">
         <view class="info-line"><text class="info-key">当前 Key ID</text><text class="info-val">{{settings.accessKeyIdMasked || '未配置'}}</text></view>
-        <view class="info-line"><text class="info-key">运行模式</text><text class="info-val">{{settings.mockMode ? 'MOCK 演示' : '真实影刀数据'}}</text></view>
         <text class="form-label">AccessKey ID</text>
         <input class="form-input" value="{{keyIdInput}}" bindinput="onKeyIdInput" placeholder="影刀控制台创建" />
         <text class="form-label">AccessKey Secret</text>
@@ -260,7 +259,6 @@
 
       <view class="section-head"><text class="section-title">环境信息</text></view>
       <view class="card form-card">
-        <view class="info-line"><text class="info-key">数据源</text><text class="info-val">影刀开放 API</text></view>
         <view class="info-line"><text class="info-key">环境</text><text class="info-val">{{envName}}</text></view>
         <view class="info-line"><text class="info-key">运行记录</text><text class="info-val">仅展示当天</text></view>
         <view class="info-line"><text class="info-key">远程控制</text><text class="info-val">{{allowControl ? '已启用' : '已关闭'}}</text></view>

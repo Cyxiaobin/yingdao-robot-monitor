@@ -63,6 +63,10 @@
   .card{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);
     margin-bottom:14px;overflow:hidden;border:1px solid rgba(236,235,242,.7)}
   .card-head{display:flex;align-items:center;justify-content:space-between;padding:15px 16px 9px}
+  .service-card .card-head{flex-wrap:wrap;gap:8px;padding-bottom:14px}
+  .service-status{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;
+    margin-left:auto;border-radius:20px;background:#f4f3fa;color:var(--sub);font-size:10.5px;white-space:nowrap}
+  .service-status .pulse{width:7px;height:7px;flex:none}
   .card-title{font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px}
   .card-title svg{width:15px;height:15px;color:var(--primary)}
   .card-meta{font-size:11px;color:var(--hint)}
@@ -167,6 +171,7 @@
     padding:10px 12px;font-size:10.8px;line-height:1.6}
   .section-label{font-size:11px;color:var(--hint);font-weight:700;letter-spacing:.6px;
     margin:18px 4px 8px;text-transform:uppercase}
+  #panel-settings > .section-label:first-child{margin-top:40px}
 
   /* Tabbar：2026-11-17 按反馈整体加高，避免内容贴边、点按区域过小 */
   .tabbar{position:fixed;bottom:0;left:0;right:0;z-index:20;max-width:480px;margin:0 auto;
@@ -381,9 +386,10 @@
 
     <!-- 设置 -->
     <section id="panel-settings" style="display:none">
-      <div class="section-label">连接</div>
-      <div class="card">
+      <div class="section-label">服务设置</div>
+      <div class="card service-card">
         <div class="card-head"><div class="card-title">后端服务</div>
+          <span class="service-status"><i id="servicePulse" class="pulse off"></i><span id="serviceStatus">连接中</span></span>
           <button class="mini-btn" data-act="test-conn">测试连接</button></div>
         <div class="field"><label>后端地址</label>
           <input id="baseInput" placeholder="http://192.168.1.100:8000" autocomplete="off">
@@ -392,7 +398,6 @@
           <button class="btn ghost" data-act="save-base">保存地址</button>
           <button class="btn pri" data-act="reset-base">恢复默认</button>
         </div>
-        <div class="info-line"><span>数据源</span><span id="setMode">–</span></div>
         <div class="info-line"><span>影刀域名</span><span id="setBaseUrl">–</span></div>
         <div class="info-line"><span>轮询间隔</span><span id="setInterval">–</span></div>
         <div class="info-line"><span>远程控制</span><span id="setControl">–</span></div>
@@ -522,7 +527,6 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var DEMO = new URLSearchParams(location.search).get('demo') === '1' || location.protocol === 'file:';
   var STORE_BASE = 'yd_board_base', STORE_HANDLED = 'yd_board_handled';
   var STORE_TOKEN = 'yd_board_token';
   // 登录态：token 只存浏览器本地；服务端会话过期后会被 401 打回登录框
@@ -550,69 +554,6 @@
     var m = location.search.match(/[?&]tab=(board|alarm|apps|settings)(?:&|$)/);
     if (m) tab = m[1];
   })();
-
-  /* ---------- 演示数据（静态打开也能完整预览 UI） ---------- */
-  var DEMO_SHOT = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420">' +
-    '<rect width="640" height="420" fill="#f3f4f8"/>' +
-    '<rect x="0" y="0" width="640" height="46" fill="#2b2a45"/>' +
-    '<circle cx="22" cy="23" r="6" fill="#ef4444"/><circle cx="44" cy="23" r="6" fill="#f59e0b"/>' +
-    '<circle cx="66" cy="23" r="6" fill="#10b981"/>' +
-    '<text x="24" y="95" font-size="19" fill="#1c1b2e" font-family="sans-serif">影刀 RPA · 运行异常现场</text>' +
-    '<rect x="24" y="120" width="592" height="180" rx="10" fill="#fff" stroke="#e5e4ee"/>' +
-    '<text x="46" y="158" font-size="14" fill="#65637c" font-family="sans-serif">步骤 21：截取指定区域</text>' +
-    '<text x="46" y="192" font-size="14" fill="#ef4444" font-family="sans-serif">错误：无效的截图区域（区域坐标超出屏幕范围）</text>' +
-    '<text x="46" y="228" font-size="13" fill="#9b99ae" font-family="sans-serif">机器人：RPABOT03@demo · 10.0.8.31</text>' +
-    '<text x="46" y="260" font-size="13" fill="#9b99ae" font-family="sans-serif">应用：商超-退单写入</text>' +
-    '<text x="24" y="352" font-size="12" fill="#9b99ae" font-family="sans-serif">演示截图 · 真实数据下由影刀 OSS 返回</text></svg>');
-  function nowStr(mins) {
-    var d = new Date(Date.now() - (mins || 0) * 60000);
-    function p(n) { return ('0' + n).slice(-2); }
-    // 用本机时区，避免 toISOString() 在 UTC+8 凌晨把演示数据算成「昨天」
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
-      p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
-  }
-  var D = {
-    snapshot: {
-      ts: nowStr(0),
-      overview: { bot_total:8, bot_online:6, runs_today:30, success_rate:80, error_count:6 },
-      bots: [
-        { uuid:'b1', name:'RPABOT01@demo', ip:'10.0.8.6', status:'running', current_app:'总部004-银企直连-平安', machine_name:'DESKTOP-A1' },
-        { uuid:'b2', name:'RPABOT02@demo', ip:'10.0.8.7', status:'running', current_app:'抖音电商罗盘抓取', machine_name:'DESKTOP-A2' },
-        { uuid:'b3', name:'RPABOT03@demo', ip:'10.0.8.31', status:'idle', current_app:'', machine_name:'DESKTOP-A3' },
-        { uuid:'b4', name:'RPABOT04@demo', ip:'10.0.8.9', status:'error', current_app:'退单写入', machine_name:'DESKTOP-A4' },
-        { uuid:'b5', name:'RPABOT05@demo', ip:'10.0.8.12', status:'idle', current_app:'', machine_name:'DESKTOP-A5' },
-        { uuid:'b6', name:'RPABOT06@demo', ip:'10.0.8.15', status:'idle', current_app:'', machine_name:'DESKTOP-A6' },
-        { uuid:'b7', name:'RPABOT07@demo', ip:'10.0.8.18', status:'offline', current_app:'', machine_name:'DESKTOP-A7' },
-        { uuid:'b8', name:'RPABOT08@demo', ip:'10.0.8.21', status:'offline', current_app:'', machine_name:'DESKTOP-A8' }
-      ],
-      runs: [
-        { id:'t1', app_name:'总部004-银企直连-平安', status:'running', create_time:nowStr(2), duration_sec:120, remark:'', bot_uuid:'b1' },
-        { id:'t2', app_name:'抖音电商罗盘抓取', status:'finish', create_time:nowStr(9), duration_sec:184, remark:'', bot_uuid:'b2' },
-        { id:'t3', app_name:'商超-退单写入', status:'error', create_time:nowStr(16), duration_sec:63, remark:'第21行：无效的截图区域', bot_uuid:'b4' },
-        { id:'t4', app_name:'应收三表匹配', status:'finish', create_time:nowStr(24), duration_sec:97, remark:'', bot_uuid:'b3' },
-        { id:'t5', app_name:'商超-门店-退单核对', status:'stopped', create_time:nowStr(38), duration_sec:15, remark:'任务等待运行超时。原因：机器人未连接', bot_uuid:'b7' },
-        { id:'t6', app_name:'微信小店GMV同步', status:'finish', create_time:nowStr(52), duration_sec:211, remark:'', bot_uuid:'b5' }
-      ]
-    },
-    apps: { keyword:'', total:4, page:1, size:20, apps:[
-      { appId:'app-001', appName:'商超-退单写入', version:'7', ownerName:'张伟', publishTime:nowStr(600), description:'退单 Excel 写入 MySQL', supportParam:false, published:true },
-      { appId:'app-002', appName:'商超-门店-退单核对', version:'3', ownerName:'张伟', publishTime:nowStr(900), description:'退单数据入库', supportParam:true, published:true },
-      { appId:'app-003', appName:'应收三表匹配', version:'12', ownerName:'财务共享', publishTime:nowStr(1200), description:'公司支付信息 / SAP 银行信息匹配', supportParam:false, published:true },
-      { appId:'app-004', appName:'抖音电商罗盘抓取', version:'5', ownerName:'电商运营', publishTime:nowStr(1500), description:'罗盘 GMV 与退款数据', supportParam:false, published:true }
-    ]},
-    settings: { baseUrl:'https://api.yingdao.com', mockMode:false, hasCredentials:true,
-      accessKeyIdMasked:'AKd3m0***latform', adminTokenRequired:false, allowRemoteControl:true,
-      pollInterval:5, authEnabled:false, onlyToday:true, date:'2026-11-17' },
-    detail: { jobs:[{ jobUuid:'job-t3', status:'error', remark:'第21行：无效的截图区域', screenshotUrl:DEMO_SHOT }] },
-    logs: { logs:[
-      { time:nowStr(18), level:'信息', text:'开始执行：打开浏览器并登录业务系统' },
-      { time:nowStr(17), level:'信息', text:'读取退单 Excel，共 128 行' },
-      { time:nowStr(16), level:'信息', text:'执行到第 21 行：截取指定区域' },
-      { time:nowStr(16), level:'错误', text:'无效的截图区域（区域坐标超出屏幕范围）' },
-      { time:nowStr(16), level:'错误', text:'流程异常终止，任务状态 error' }
-    ]}
-  };
 
   /* ---------- 工具 ---------- */
   function esc(s) {
@@ -648,6 +589,8 @@
   function conn(ok, text) {
     $('connPulse').className = 'pulse' + (ok ? '' : ' off');
     $('connText').textContent = text || (ok ? '实时连接' : '连接中');
+    if ($('servicePulse')) $('servicePulse').className = 'pulse' + (ok ? '' : ' off');
+    if ($('serviceStatus')) $('serviceStatus').textContent = text || (ok ? '实时连接' : '连接中');
   }
   function err(msg) {
     var el = $('errBar'); el.style.display = msg ? 'block' : 'none'; el.textContent = msg || '';
@@ -670,45 +613,9 @@
   function isFail(r) { return runStyle(r.status)[3] === 'fail'; }
   function canRetry(r) { return !!RETRYABLE[String(r.status||'').toLowerCase()] && state.settings.allowRemoteControl !== false; }
 
-  /* ---------- 数据层（demo / 真实） ---------- */
-  function demoResponse(path, opt) {
-    var body = opt.body || {};
-    if (path.indexOf('/health') === 0) return { status:'ok', mock_mode:false };
-    if (path.indexOf('/api/auth/me') === 0) {
-      return { authEnabled:false, authenticated:true, username:'演示管理员',
-               role:'admin', expiresAt:0 };
-    }
-    if (path.indexOf('/api/auth/login') === 0) {
-      return { success:true, authEnabled:false, token:'', username:'演示管理员', role:'admin' };
-    }
-    if (path.indexOf('/api/auth/users') === 0) {
-      return { success:true, total:2, users:[
-        { username:'admin', role:'admin', createdAt:'2026-11-17 09:00', builtin:true },
-        { username:'operator', role:'user', createdAt:'2026-11-17 10:00', builtin:false }
-      ]};
-    }
-    if (path.indexOf('/api/auth/logout') === 0) return { success:true };
-    if (path.indexOf('/api/auth/password') === 0) return { success:true, msg:'演示模式未真正改密' };
-    if (path.indexOf('/api/snapshot') === 0) return { data: D.snapshot };
-    if (path.indexOf('/api/apps/search') === 0) {
-      var kw = decodeURIComponent((path.split('keyword=')[1] || '').split('&')[0] || '');
-      var list = D.apps.apps.filter(function (a) { return !kw || a.appName.indexOf(kw) >= 0 || a.ownerName.indexOf(kw) >= 0; });
-      return { keyword:kw, total:list.length, page:1, size:20, apps:list };
-    }
-    if (path.indexOf('/api/apps/refresh') === 0) return { success:true, total:4, published:4 };
-    if (path.indexOf('/api/control/start') === 0) return { success:true, jobUuid:'demo-job-' + String(body.appId||'').slice(-4) };
-    if (path.indexOf('/api/control/retry') === 0) return { success:true, jobUuid:'demo-job-retry' };
-    if (path.indexOf('/api/control/stop-by-task') === 0) return { success:false, msg:'演示模式不会执行停止' };
-    if (path.indexOf('/api/settings/test') === 0) return { success:true, botCount:8 };
-    if (path.indexOf('/api/settings/credentials') === 0) return { success:true, accessKeyIdMasked:'DEMO***KEY' };
-    if (path.indexOf('/api/settings') === 0) return D.settings;
-    if (path.indexOf('/detail') >= 0) return D.detail;
-    if (path.indexOf('/logs') >= 0) return D.logs;
-    return {};
-  }
+  /* ---------- 数据层（仅连接后端） ---------- */
   function api(path, opt) {
     opt = opt || {};
-    if (DEMO) return Promise.resolve(demoResponse(path, opt));
     var headers = { 'Content-Type':'application/json' };
     if (opt.token) headers['X-Admin-Token'] = opt.token;
     if (TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
@@ -809,8 +716,7 @@
     $('hRuns').textContent = o.runs_today == null ? '–' : o.runs_today;
     $('hRate').textContent = o.success_rate == null ? '–' : o.success_rate;
     $('hErr').textContent = o.error_count == null ? '–' : o.error_count;
-    $('heroSub').textContent = (DEMO ? '演示数据 · ' : '') +
-      (state.ts ? '更新于 ' + String(state.ts).replace('T',' ').slice(11,19) : '正在连接实时数据…') +
+    $('heroSub').textContent = (state.ts ? '更新于 ' + String(state.ts).replace('T',' ').slice(11,19) : '正在连接实时数据…') +
       ' · 仅显示今日';
   }
   function renderBots() {
@@ -913,7 +819,6 @@
   }
   function renderSettings() {
     var s = state.settings || {};
-    $('setMode').textContent = s.mockMode ? 'MOCK 演示数据' : '影刀真实数据';
     $('setBaseUrl').textContent = s.baseUrl || '–';
     $('setInterval').textContent = (s.pollInterval || 5) + ' 秒';
     $('setControl').textContent = s.allowRemoteControl === false ? '已关闭' : '已启用';
@@ -1063,16 +968,8 @@
       state.ts = res.data.ts || '';
       err(''); render();
     }).catch(function (e) {
-      if (!DEMO) {
-        // 静态预览 / 后端未启动：自动切到演示数据，UI 仍可完整查看与操作
-        DEMO = true;
-        state.settings = D.settings;
-        state.apps = D.apps.apps; state.appTotal = D.apps.total;
-        conn(true, '演示数据'); err(''); render();
-        toast('后端未启动 · 已切换到演示数据');
-      } else {
-        err('数据拉取失败：' + e.message + ' · 检查后端是否运行');
-      }
+      conn(false, '服务不可用');
+      err('数据拉取失败：' + e.message + ' · 检查后端是否运行');
     });
   }
   function loadSettings() {
@@ -1093,7 +990,6 @@
 
   /* ---------- WebSocket ---------- */
   function connect() {
-    if (DEMO) { conn(true, '演示数据'); return; }
     if (paused) { conn(false, '已退出登录'); return; }
     if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
     var proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
@@ -1254,21 +1150,11 @@
     if (booted) return;
     booted = true;
     setTab(tab);
-    if (DEMO) {
-      state.apps = D.apps.apps; state.appTotal = D.apps.total; state.settings = D.settings;
-    }
-    // 首屏数据回来后再决定用真实 WS 还是演示模式，避免静态预览时空连重试
     load().then(function () { loadSettings(); connect(); });
-    if (DEMO) render();
-    setInterval(function () { if (!DEMO && (!ws || ws.readyState !== 1)) load(); }, 20000);
+    setInterval(function () { if (!ws || ws.readyState !== 1) load(); }, 20000);
     setInterval(function () { if (ws && ws.readyState === 1) ws.send('ping'); }, 25000);
   }
   function checkAuth() {
-    if (DEMO) {
-      applyAccount({ authenticated:true, authEnabled:false,
-                     username:'演示管理员', role:'admin' });
-      boot(); return;
-    }
     api('/api/auth/me').then(function (m) {
       if (m.authEnabled === false || m.authenticated) {
         applyAccount({ authenticated:true, authEnabled:m.authEnabled !== false,
@@ -1277,13 +1163,8 @@
       } else {
         showGate('');
       }
-    }).catch(function () {
-      // 后端不可达（静态预览 / 服务未启动）：自动切演示数据
-      DEMO = true;
-      applyAccount({ authenticated:true, authEnabled:false,
-                     username:'演示管理员', role:'admin' });
-      boot();
-      toast('后端未启动 · 已切换到演示数据');
+    }).catch(function (e) {
+      showGate('无法连接后端服务：' + e.message + '。请确认服务已启动后重试。');
     });
   }
   $('loginPwd').addEventListener('keydown', function (e) {

@@ -1,4 +1,4 @@
-""".env 加载与 MOCK 安全闸：无凭证绝不向影刀发真实请求。"""
+""".env 加载与真实数据模式配置。"""
 import os
 
 from app.config import Settings, _load_dotenv
@@ -6,7 +6,6 @@ from app.config import Settings, _load_dotenv
 _ENV_KEYS = (
     "YINGDAO_ACCESS_KEY_ID",
     "YINGDAO_ACCESS_KEY_SECRET",
-    "YINGDAO_MOCK",
     "YINGDAO_BASE_URL",
     "POLL_INTERVAL",
     "ENABLE_POLLER",
@@ -24,7 +23,7 @@ def _isolated(monkeypatch, tmp_path, text=""):
 
 
 def test_dotenv_loads_credentials(monkeypatch, tmp_path):
-    _isolated(monkeypatch, tmp_path, "# 注释\nYINGDAO_ACCESS_KEY_ID=KEY\nYINGDAO_ACCESS_KEY_SECRET=SECRET\nYINGDAO_MOCK=0\n")
+    _isolated(monkeypatch, tmp_path, "# 注释\nYINGDAO_ACCESS_KEY_ID=KEY\nYINGDAO_ACCESS_KEY_SECRET=SECRET\n")
     s = Settings.from_env()
     assert s.access_key_id == "KEY"
     assert s.access_key_secret == "SECRET"
@@ -38,10 +37,10 @@ def test_explicit_env_wins_over_dotenv(monkeypatch, tmp_path):
     assert os.environ["YINGDAO_ACCESS_KEY_ID"] == "FROM_SHELL"
 
 
-def test_no_credentials_forces_mock(monkeypatch, tmp_path):
-    _isolated(monkeypatch, tmp_path, "YINGDAO_MOCK=0\n")
+def test_no_credentials_does_not_enable_mock_data(monkeypatch, tmp_path):
+    _isolated(monkeypatch, tmp_path)
     s = Settings.from_env()
-    assert s.mock_mode is True
+    assert s.mock_mode is False
 
 
 def test_quoted_and_blank_lines_are_handled(monkeypatch, tmp_path):

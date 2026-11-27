@@ -659,9 +659,9 @@ Page({
   async onTestBase() {
     wx.showLoading({ title: '测试连接', mask: true });
     try {
-      const res = await monitor.testConnection();
+      await monitor.testConnection();
       wx.hideLoading();
-      this.setData({ connState: '连接正常 · ' + (res.mock_mode ? 'MOCK 模式' : '真实影刀数据') });
+      this.setData({ connState: '连接正常' });
     } catch (err) {
       wx.hideLoading();
       this.setData({ connState: '连接失败：' + (err.message || '请检查地址与网络') });
