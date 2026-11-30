@@ -339,7 +339,7 @@
       </div>
       <div class="picker">
         <label>运行到</label>
-        <select id="botPicker"><option value="">自动分配（第一台在线机器人）</option></select>
+        <select id="botPicker"><option value="">从历史记录自动匹配</option></select>
       </div>
       <div class="card">
         <div class="card-head"><div class="card-title">
@@ -782,7 +782,7 @@
     // 更新 botPicker
     var sel = $('botPicker'), keep = sel.value;
     var online = bots.filter(function(b){ return botStyle(b.status)[3] !== 'off'; });
-    sel.innerHTML = '<option value="">自动分配（第一台在线机器人）</option>' + online.map(function(b){
+    sel.innerHTML = '<option value="">从历史记录自动匹配</option>' + online.map(function(b){
       return '<option value="'+esc(b.name)+'">'+esc(b.name)+' · '+botStyle(b.status)[0]+'</option>';
     }).join('');
     if (keep) sel.value = keep;
@@ -1019,10 +1019,14 @@
   function doRun(appId, appName) {
     var account = $('botPicker').value || '';
     if (!account) {
-      // 自动分配：取第一台在线机器人
-      var online = (state.bots || []).filter(function(b){ return botStyle(b.status)[3] !== 'off'; });
-      if (!online.length) { toast('没有在线的机器人可用来运行'); return; }
-      account = online[0].name;
+      // 从历史记录找这个流程上次跑在哪台机器人上
+      var prev = (state.runs || []).filter(function(r){ return r.app_name === appName && r.bot_uuid; })[0];
+      if (prev) {
+        // 用 bot_uuid 从机器人列表查名字
+        var bot = (state.bots || []).filter(function(b){ return b.uuid === prev.bot_uuid; })[0];
+        if (bot) account = bot.name;
+      }
+      if (!account) { toast('未找到该流程的历史运行记录，请手动选择机器人'); return; }
     }
     confirmDo('运行这个流程？', '「'+appName+'」'+(account?' 将在 '+account+' 上启动。':' 将由影刀自动分配机器人启动。'),
       '确认运行', false, function () {
