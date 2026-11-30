@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e1b4b">
+<title>影刀机器人监控 · SaaS</title>
+<style>
+  :root{
+    --primary:#5b4bd6;--primary-deep:#1e1b4b;--primary-soft:#eeebff;
+    --blue:#3b82f6;--blue-bg:#e8f1ff;
+    --green:#10b981;--green-bg:#e6f8f1;
+    --red:#ef4444;--red-bg:#fdecec;
+    --amber:#d97706;--amber-bg:#fff3e2;
+    --grey:#94a3b8;--grey-bg:#f1f3f7;
+    --text:#1c1b2e;--sub:#65637c;--hint:#9b99ae;
+    --bg:#f4f5f9;--surface:#fff;--border:#ecebf2;
+    --shadow:0 8px 28px rgba(30,27,75,.07);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#e9eaf2;color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  button,input,select{font-family:inherit;font-size:inherit;outline:none}
+  button{cursor:pointer;border:0;background:none;color:inherit}
+  .shell{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);
+    padding-bottom:128px;position:relative;overflow:hidden;box-shadow:0 0 60px rgba(30,27,75,.08)}
+
+  .hero{position:relative;background:linear-gradient(135deg,#1e1b4b 0%,#3a2f9c 52%,#6d5ce7 100%);
+    border-radius:0 0 28px 28px;padding:22px 20px 46px;overflow:hidden;color:#fff}
+  .glow{position:absolute;border-radius:50%;pointer-events:none;filter:blur(2px)}
+  .glow.a{width:230px;height:230px;right:-70px;top:-90px;
+    background:radial-gradient(circle,rgba(167,139,250,.42),transparent 68%)}
+  .glow.b{width:180px;height:180px;left:-80px;bottom:-110px;
+    background:radial-gradient(circle,rgba(96,165,250,.30),transparent 70%)}
+  .hero-in{position:relative;z-index:2}
+  .hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .eyebrow{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;
+    color:rgba(255,255,255,.68);display:flex;align-items:center;gap:6px;font-weight:600}
+  .eyebrow i{width:5px;height:5px;border-radius:50%;background:#a78bfa;display:block}
+  h1{margin:9px 0 3px;font-size:23px;font-weight:700;letter-spacing:.4px}
+  .hero-sub{margin:0;font-size:11px;color:rgba(255,255,255,.66)}
+  .pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:6px 10px;
+    font-size:11px;white-space:nowrap;backdrop-filter:blur(8px)}
+  .pulse{width:7px;height:7px;border-radius:50%;background:#34d399;position:relative}
+  .pulse:after{content:"";position:absolute;inset:-3px;border-radius:50%;
+    border:1px solid #34d399;animation:ring 1.8s ease-out infinite}
+  .pulse.off{background:#f87171}.pulse.off:after{border-color:#f87171}
+  @keyframes ring{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+  .hero-stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:24px}
+  .hstat{text-align:center;position:relative}
+  .hstat+.hstat:before{content:"";position:absolute;left:0;top:6px;bottom:6px;
+    width:1px;background:rgba(255,255,255,.14)}
+  .hstat b{display:block;font-size:22px;font-weight:700;line-height:1.15;
+    font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .hstat small{display:block;font-size:10px;color:rgba(255,255,255,.62);margin-top:3px}
+  .hstat b.warn{color:#fca5a5}
+
+  .content{position:relative;z-index:3;margin-top:-26px;padding:0 14px}
+  .card{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);
+    margin-bottom:14px;overflow:hidden;border:1px solid rgba(236,235,242,.7)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;padding:15px 16px 9px}
+  .card-title{font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px}
+  .card-title svg{width:15px;height:15px;color:var(--primary)}
+  .card-meta{font-size:11px;color:var(--hint)}
+  .head-actions{display:flex;align-items:center;gap:8px}
+  .mini-btn{font-size:11px;color:var(--primary);background:var(--primary-soft);
+    padding:5px 10px;border-radius:9px;font-weight:600}
+  .row{display:flex;align-items:center;gap:11px;padding:12px 16px;
+    border-bottom:1px solid var(--border)}
+  .row:last-child{border-bottom:0}
+  .avatar{width:36px;height:36px;border-radius:11px;flex:none;display:flex;
+    align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
+  .avatar.run{background:linear-gradient(135deg,#3b82f6,#60a5fa)}
+  .avatar.idle{background:linear-gradient(135deg,#10b981,#34d399)}
+  .avatar.err{background:linear-gradient(135deg,#ef4444,#f87171)}
+  .avatar.off{background:linear-gradient(135deg,#94a3b8,#cbd5e1)}
+  .row-main{flex:1;min-width:0}
+  .row-title{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-sub{font-size:11px;color:var(--hint);margin-top:2px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:10.5px;font-weight:600;padding:4px 9px;border-radius:8px;flex:none}
+  .b-run{color:var(--blue);background:var(--blue-bg)}
+  .b-ok{color:var(--green);background:var(--green-bg)}
+  .b-err{color:var(--red);background:var(--red-bg)}
+  .b-warn{color:var(--amber);background:var(--amber-bg)}
+  .b-off{color:var(--grey);background:var(--grey-bg)}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .dot.live{background:var(--blue);box-shadow:0 0 0 4px var(--blue-bg);animation:breathe 2s infinite}
+  @keyframes breathe{50%{box-shadow:0 0 0 7px rgba(59,130,246,.12)}}
+  .empty{padding:34px 16px;text-align:center;color:var(--hint);font-size:12px}
+  .empty svg{width:46px;height:46px;color:#d8d6e6;display:block;margin:0 auto 10px}
+  .err-bar{display:none;margin:0 0 12px;background:var(--red-bg);color:#b91c1c;
+    border-radius:12px;padding:10px 13px;font-size:11.5px}
+
+  .tl-row{display:flex;gap:12px;padding:13px 16px;border-bottom:1px solid var(--border);position:relative}
+  .tl-row:last-child{border-bottom:0}
+  .tl-rail{width:20px;flex:none;display:flex;direction:column;align-items:center;padding-top:3px;flex-direction:column}
+  .tl-dot{width:9px;height:9px;border-radius:50%;flex:none;z-index:1}
+  .tl-line{width:1px;flex:1;background:var(--border);margin-top:5px;min-height:14px}
+  .tl-body{flex:1;min-width:0}
+  .tl-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .tl-name{font-size:13px;font-weight:600;line-height:1.35;word-break:break-all}
+  .tl-meta{font-size:10.5px;color:var(--hint);margin-top:3px}
+  .tl-remark{font-size:11px;color:#b91c1c;background:var(--red-bg);
+    border-radius:8px;padding:6px 9px;margin-top:7px;word-break:break-all}
+  .ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .op{font-size:10.5px;font-weight:600;padding:5px 10px;border-radius:8px;
+    border:1px solid var(--border);color:var(--sub);background:#fafafd}
+  .op.pri{color:#fff;background:var(--primary);border-color:var(--primary)}
+  .op.danger{color:var(--red);border-color:#f7cfcf;background:#fff8f8}
+  .op.link{color:var(--primary);border-color:#ded9ff;background:var(--primary-soft)}
+
+  .seg{display:flex;gap:4px;background:#f0eff6;border-radius:11px;padding:3px;margin:0 0 12px}
+  .seg button{flex:1;font-size:11.5px;padding:6px 0;border-radius:8px;color:var(--sub);font-weight:600}
+  .seg button.on{background:#fff;color:var(--primary);box-shadow:0 2px 8px rgba(30,27,75,.08)}
+
+  .alarm-card{border-left:3px solid var(--red)}
+  .alarm-top{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
+  .alarm-name{font-size:13.5px;font-weight:650;word-break:break-all}
+  .alarm-reason{font-size:11px;color:var(--sub);margin-top:6px;word-break:break-all}
+  .alarm-time{font-size:10.5px;color:var(--hint);margin-top:4px}
+
+  .search-wrap{display:flex;align-items:center;gap:9px;background:#fff;
+    border:1px solid var(--border);border-radius:14px;padding:11px 13px;
+    box-shadow:var(--shadow);margin-bottom:10px}
+  .search-wrap svg{width:16px;height:16px;color:var(--hint);flex:none}
+  .search-wrap input{flex:1;border:0;background:none;font-size:13px;min-width:0}
+  .search-wrap button{color:var(--hint);font-size:16px;line-height:1;padding:0 2px}
+  .picker{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--border);
+    border-radius:13px;padding:10px 13px;margin-bottom:12px}
+  .picker label{font-size:11.5px;color:var(--sub);flex:none}
+  .picker select{flex:1;border:0;background:none;font-size:12.5px;color:var(--text);min-width:0}
+  .app-row{display:flex;align-items:center;gap:11px;padding:13px 16px;border-bottom:1px solid var(--border)}
+  .app-row:last-child{border-bottom:0}
+  .app-icon{width:36px;height:36px;border-radius:11px;flex:none;display:flex;
+    align-items:center;justify-content:center;background:var(--primary-soft);color:var(--primary)}
+  .app-icon svg{width:17px;height:17px}
+  .tag-ver{font-size:10px;color:var(--hint);background:var(--grey-bg);border-radius:6px;padding:2px 6px}
+  .run-btn{font-size:11px;font-weight:700;color:#fff;background:var(--primary);
+    padding:7px 13px;border-radius:10px;flex:none;box-shadow:0 4px 12px rgba(91,75,214,.24)}
+
+  .field{margin:0 16px 14px}
+  .field label{display:block;font-size:11.5px;color:var(--sub);font-weight:600;margin-bottom:6px}
+  .field input{width:100%;border:1px solid var(--border);background:#fbfbfe;border-radius:11px;
+    padding:11px 12px;font-size:12.5px;color:var(--text)}
+  .field input:focus{border-color:var(--primary);background:#fff}
+  .field .hint{font-size:10.5px;color:var(--hint);margin-top:5px;line-height:1.55}
+  .btn-row{display:flex;gap:8px;margin:0 16px 16px}
+  .btn{flex:1;padding:11px 0;border-radius:11px;font-size:12.5px;font-weight:700;text-align:center}
+  .btn.pri{background:var(--primary);color:#fff;box-shadow:0 5px 14px rgba(91,75,214,.22)}
+  .btn.ghost{background:var(--primary-soft);color:var(--primary)}
+  .btn.danger{background:var(--red-bg);color:var(--red)}
+  .info-line{display:flex;justify-content:space-between;gap:12px;padding:11px 16px;
+    border-bottom:1px solid var(--border);font-size:12px}
+  .info-line:last-child{border-bottom:0}
+  .info-line span:first-child{color:var(--sub)}
+  .info-line span:last-child{color:var(--text);font-weight:600;text-align:right;word-break:break-all}
+  .notice{margin:0 16px 16px;background:var(--amber-bg);color:#92400e;border-radius:11px;
+    padding:10px 12px;font-size:10.8px;line-height:1.6}
+  .section-label{font-size:11px;color:var(--hint);font-weight:700;letter-spacing:.6px;
+    margin:18px 4px 8px;text-transform:uppercase}
+
+  .tabbar{position:fixed;bottom:0;left:0;right:0;z-index:20;max-width:480px;margin:0 auto;
+    display:flex;background:#fff;backdrop-filter:blur(16px);
+    border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
+  .tab{flex:1;text-align:center;padding:17px 0 15px;color:var(--hint);position:relative}
+  .tab svg{width:23px;height:23px;display:block;margin:0 auto 6px}
+  .tab span{font-size:12px;font-weight:600}
+  .tab.on{color:var(--primary)}
+  .tab.on:before{content:"";position:absolute;top:0;left:36%;right:36%;height:3px;
+    border-radius:3px;background:var(--primary)}
+  .tbadge{position:absolute;top:10px;left:56%;background:var(--red);color:#fff;
+    font-size:9px;min-width:16px;height:16px;line-height:16px;border-radius:8px;padding:0 3px}
+
+  .mask{position:fixed;inset:0;background:rgba(20,18,45,.46);z-index:40;opacity:0;
+    pointer-events:none;transition:opacity .25s}
+  .mask.show{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;bottom:0;left:0;right:0;z-index:50;max-width:480px;margin:0 auto;
+    background:#fff;border-radius:24px 24px 0 0;max-height:84vh;overflow:auto;
+    transform:translateY(102%);transition:transform .3s cubic-bezier(.2,.8,.2,1);
+    padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .sheet.show{transform:translateY(0)}
+  .grab{width:38px;height:4px;border-radius:3px;background:#e2e0ec;margin:11px auto 4px}
+  .sheet-head{padding:6px 18px 12px;border-bottom:1px solid var(--border)}
+  .sheet-head h2{margin:0;font-size:16px;font-weight:700;word-break:break-all}
+  .sheet-head p{margin:5px 0 0;font-size:11px;color:var(--hint)}
+  .sheet-body{padding:14px 18px}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+  .kv div{background:#f8f8fc;border-radius:11px;padding:9px 11px}
+  .kv small{display:block;font-size:10px;color:var(--hint)}
+  .kv b{display:block;font-size:12.5px;margin-top:2px;word-break:break-all}
+  .block-title{font-size:12px;font-weight:700;margin:16px 0 8px;display:flex;
+    align-items:center;justify-content:space-between}
+  .error-box{background:var(--red-bg);color:#b91c1c;border-radius:11px;
+    padding:11px 12px;font-size:11.5px;word-break:break-all}
+  .log-item{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid var(--border);font-size:11.5px}
+  .log-item:last-child{border-bottom:0}
+  .log-time{color:var(--hint);font-size:10.5px;flex:none;width:60px}
+  .log-text{flex:1;word-break:break-all}
+  .log-item.is-err .log-text{color:var(--red)}
+  .shot-thumb{width:100%;border-radius:11px;border:1px solid var(--border);display:block;margin-top:9px}
+  .sheet-foot{display:flex;gap:9px;padding:12px 18px 4px;border-top:1px solid var(--border)}
+
+  .dialog{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);
+    width:calc(100% - 56px);max-width:360px;background:#fff;border-radius:20px;padding:20px;
+    opacity:0;pointer-events:none;transition:all .22s}
+  .dialog.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  .dialog h3{margin:0 0 8px;font-size:16px;font-weight:700}
+  .dialog p{margin:0;font-size:12px;color:var(--sub);line-height:1.65}
+  .dialog .warn{background:var(--amber-bg);color:#92400e;border-radius:10px;
+    padding:9px 11px;margin-top:11px;font-size:11px}
+  .dialog .dbtns{display:flex;gap:9px;margin-top:18px}
+  .dialog .dbtns button{flex:1;padding:10px 0;border-radius:11px;font-size:12.5px;font-weight:700}
+  .dbtns .cancel{background:#f2f1f7;color:var(--sub)}
+  .dbtns .confirm{background:var(--red);color:#fff}
+  .dbtns .confirm.safe{background:var(--primary)}
+
+  .viewer{position:fixed;inset:0;z-index:70;background:rgba(10,9,24,.94);display:none;
+    align-items:center;justify-content:center;padding:16px;flex-direction:column;gap:12px}
+  .viewer.show{display:flex}
+  .viewer img{max-width:100%;max-height:80vh;border-radius:10px;background:#fff}
+  .viewer span{color:#fff;font-size:12px}
+  .viewer button{color:#fff;border:1px solid rgba(255,255,255,.4);
+    border-radius:20px;padding:7px 18px;font-size:12px}
+
+  .toast{position:fixed;left:50%;bottom:118px;transform:translate(-50%,12px);z-index:80;
+    background:rgba(30,27,75,.95);color:#fff;font-size:12px;padding:10px 17px;
+    border-radius:22px;opacity:0;transition:all .25s;pointer-events:none;
+    max-width:86%;text-align:center;box-shadow:0 8px 24px rgba(30,27,75,.24)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(91,75,214,.25);
+    border-top-color:var(--primary);border-radius:50%;animation:rot .7s linear infinite;vertical-align:-2px}
+  @keyframes rot{to{transform:rotate(360deg)}}
+
+  /* 凭证配置门 */
+  .gate{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+    padding:22px;background:linear-gradient(140deg,#1e1b4b 0%,#3a2f9c 58%,#6d5ce7 100%)}
+  .gate.show{display:flex}
+  .gate-box{width:100%;max-width:380px;background:#fff;border-radius:22px;padding:28px 22px 24px;
+    box-shadow:0 24px 70px rgba(12,10,40,.35)}
+  .gate-logo{width:44px;height:44px;border-radius:14px;background:var(--primary-soft);
+    color:var(--primary);display:flex;align-items:center;justify-content:center;
+    font-size:19px;font-weight:800;margin-bottom:16px}
+  .gate-box h2{margin:0 0 4px;font-size:21px}
+  .gate-box p.gate-sub{margin:0 0 20px;font-size:11.5px;color:var(--hint);line-height:1.6}
+  .gate-field{margin-bottom:13px}
+  .gate-field label{display:block;font-size:11px;color:var(--sub);font-weight:700;margin-bottom:6px}
+  .gate-field input{width:100%;height:44px;padding:0 13px;border:1px solid var(--border);
+    border-radius:11px;background:#fafafd;font-size:14px}
+  .gate-field input:focus{border-color:var(--primary);background:#fff}
+  .gate-btn{width:100%;height:45px;margin-top:6px;border-radius:12px;background:var(--primary);
+    color:#fff;font-size:14px;font-weight:700}
+  .gate-btn:disabled{opacity:.6}
+  .gate-msg{min-height:17px;margin-top:11px;font-size:11.5px;color:var(--red);text-align:center}
+  .gate-tip{margin-top:16px;padding-top:13px;border-top:1px solid var(--border);
+    font-size:10.5px;color:var(--hint);line-height:1.7}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="hero">
+    <div class="glow a"></div><div class="glow b"></div>
+    <div class="hero-in">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow"><i></i> YINGDAO RPA · SAAS</div>
+          <h1>机器人指挥中心</h1>
+          <p class="hero-sub" id="heroSub">正在连接影刀…</p>
+        </div>
+        <div class="pill"><span class="pulse off" id="connPulse"></span><span id="connText">未连接</span></div>
+      </div>
+      <div class="hero-stats">
+        <div class="hstat"><b id="hOnline">–</b><small>在线机器人</small></div>
+        <div class="hstat"><b id="hRuns">–</b><small>今日运行</small></div>
+        <div class="hstat"><b id="hRate">–</b><small>成功率 %</small></div>
+        <div class="hstat"><b class="warn" id="hErr">–</b><small>异常待处理</small></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="content">
+    <div class="err-bar" id="errBar"></div>
+
+    <!-- 看板 -->
+    <section id="panel-board">
+      <div class="seg">
+        <button class="on" data-filter="bots">机器人</button>
+        <button data-filter="running">运行中</button>
+        <button data-filter="done">已完成</button>
+      </div>
+      <div class="card" id="cardBots">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+            机器人状态
+          </div>
+          <div class="head-actions"><span class="card-meta" id="botMeta">–</span>
+            <button class="mini-btn" data-act="refresh">刷新</button></div>
+        </div>
+        <div id="botList"><div class="empty">加载中…</div></div>
+      </div>
+      <div class="card" id="cardRuns" style="display:none">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span id="runTitle">已完成的流程</span>
+          </div>
+          <span class="card-meta" id="runMeta">–</span>
+        </div>
+        <div id="runList"><div class="empty">加载中…</div></div>
+      </div>
+    </section>
+
+    <!-- 异常 -->
+    <section id="panel-alarm" style="display:none">
+      <div class="card">
+        <div class="card-head"><div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          未处理异常</div><span class="card-meta" id="alarmMeta">–</span></div>
+        <div id="alarmList"><div class="empty">加载中…</div></div>
+      </div>
+      <div class="card"><div class="card-head"><div class="card-title">快捷操作</div></div>
+        <div style="padding:4px 16px 16px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="op link" data-act="clear-handled">恢复已处理记录</button>
+          <button class="op" data-act="go-apps">搜索并运行流程</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 应用 -->
+    <section id="panel-apps" style="display:none">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="appSearch" placeholder="搜索已发布的流程 / 应用名称" autocomplete="off">
+        <button data-act="clear-search" aria-label="清除">×</button>
+      </div>
+      <div class="picker">
+        <label>运行到</label>
+        <select id="botPicker"><option value="">默认（影刀自动分配）</option></select>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          已发布流程</div>
+          <div class="head-actions"><span class="card-meta" id="appMeta">–</span>
+            <button class="mini-btn" data-act="app-refresh">刷新目录</button></div>
+        </div>
+        <div id="appList"><div class="empty">输入关键字搜索，或留空查看全部</div></div>
+      </div>
+      <div style="text-align:center;padding:2px 0 10px">
+        <button class="op" data-act="app-more" id="appMore" style="display:none">加载更多</button>
+      </div>
+    </section>
+
+    <!-- 设置 -->
+    <section id="panel-settings" style="display:none">
+      <div class="section-label">影刀连接</div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">API 凭证</div>
+          <span class="card-meta" id="setKeyState">未配置</span></div>
+        <div class="info-line"><span>AccessKey ID</span><span id="setKeyId">–</span></div>
+        <div class="info-line"><span>轮询间隔</span><span id="setInterval">5 秒</span></div>
+        <div class="info-line"><span>远程控制</span><span id="setControl">已启用</span></div>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn ghost" data-act="edit-credentials">修改凭证</button>
+          <button class="btn danger" data-act="clear-credentials">清除凭证</button>
+        </div>
+      </div>
+
+      <div class="section-label">轮询设置</div>
+      <div class="card">
+        <div class="field"><label>轮询间隔（秒）</label>
+          <input id="intervalInput" type="number" min="3" max="60" value="5">
+          <div class="hint">每隔多少秒拉一次影刀数据。值越小实时性越高，但会消耗更多 API 配额。</div></div>
+        <div class="btn-row"><button class="btn pri" data-act="save-interval">保存</button></div>
+      </div>
+
+      <div class="section-label">远程控制</div>
+      <div class="card">
+        <div class="field" style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+          <input type="checkbox" id="allowControl" checked style="width:18px;height:18px;flex:none">
+          <label style="margin:0;flex:1">允许启动 / 停止 / 重试流程</label>
+        </div>
+        <div class="notice">关闭后所有写操作按钮将隐藏，只能查看数据。适用于只想监控不想误触的场景。</div>
+        <div class="btn-row"><button class="btn pri" data-act="save-control">保存</button></div>
+      </div>
+
+      <div class="section-label">关于</div>
+      <div class="card">
+        <div class="info-line"><span>版本</span><span>SaaS v1.0</span></div>
+        <div class="info-line"><span>架构</span><span>纯前端 · 无后端</span></div>
+        <div class="info-line"><span>数据来源</span><span>影刀开放 API 直连</span></div>
+        <div class="info-line"><span>凭证存储</span><span>浏览器 localStorage</span></div>
+        <div class="notice" style="margin-top:12px">凭证仅存储在你当前浏览器的 localStorage 中，不会上传到任何第三方服务器。请勿在公共电脑上使用。</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav class="tabbar">
+  <div class="tab on" data-tab="board">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+    <span>看板</span></div>
+  <div class="tab" data-tab="alarm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+    <span>异常</span><span class="tbadge" id="tabBadge" style="display:none">0</span></div>
+  <div class="tab" data-tab="apps">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m13 2-9 11h7l-1 9 9-11h-7l1-9z"/></svg>
+    <span>应用</span></div>
+  <div class="tab" data-tab="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.14.36.4.67.73.87.3.18.65.28 1 .28H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+    <span>设置</span></div>
+</nav>
+
+<div class="mask" id="mask"></div>
+
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 id="sheetTitle">运行详情</h2><p id="sheetSub">–</p></div>
+  <div class="sheet-body" id="sheetBody"></div>
+  <div class="sheet-foot" id="sheetFoot"></div>
+</div>
+
+<div class="dialog" id="dialog">
+  <h3 id="dlgTitle">确认操作</h3>
+  <p id="dlgText">–</p>
+  <div class="warn" id="dlgWarn">该操作会在影刀环境真实执行，请确认。</div>
+  <div class="dbtns">
+    <button class="cancel" data-act="dlg-cancel">取消</button>
+    <button class="confirm" id="dlgOk" data-act="dlg-ok">确认</button>
+  </div>
+</div>
+
+<div class="viewer" id="viewer">
+  <img id="viewerImg" alt="失败截图">
+  <span id="viewerTip">错误现场截图</span>
+  <button data-act="viewer-close">关闭</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 凭证配置门 -->
+<div class="gate" id="gate">
+  <div class="gate-box">
+    <div class="gate-logo">YD</div>
+    <h2>连接影刀</h2>
+    <p class="gate-sub">输入你的影刀开放 API 凭证，数据将直接从影刀服务器拉取，不经过任何中间服务。</p>
+    <div class="gate-field"><label>AccessKey ID</label>
+      <input id="gateKeyId" autocomplete="off" placeholder="例如 xxxxxxxx@platform"></div>
+    <div class="gate-field"><label>AccessKey Secret</label>
+      <input id="gateKeySecret" type="password" autocomplete="off" placeholder="请输入 AccessKey Secret"></div>
+    <button class="gate-btn" data-act="gate-connect" id="gateBtn">连接</button>
+    <div class="gate-msg" id="gateMsg"></div>
+    <div class="gate-tip">
+      凭证位置：影刀控制台 → 高级设置 → API KEY 管理 → 创建平台级 KEY。<br>
+      凭证仅存储在你当前浏览器的 localStorage，不会上传到任何第三方。
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var LS_KEY = 'yd_saas_key_id', LS_SECRET = 'yd_saas_key_secret',
+      LS_INTERVAL = 'yd_saas_interval', LS_CONTROL = 'yd_saas_control',
+      LS_HANDLED = 'yd_saas_handled';
+
+  var state = { overview:{}, bots:[], runs:[], ts:'', apps:[], appTotal:0,
+                appPage:1, keyword:'', date:'', allowControl:true, pollSec:5 };
+  var tab = 'board', filter = 'bots', pollTimer = null, pending = null, currentRun = null;
+
+  // 支持 ?tab= 直达
+  (function () {
+    var m = location.search.match(/[?&]tab=(board|alarm|apps|settings)(?:&|$)/);
+    if (m) tab = m[1];
+  })();
+
+  /* ═══════════════════════════════════════════
+     影刀开放 API 客户端（纯浏览器直连）
+     ═══════════════════════════════════════════ */
+  var YD = (function () {
+    var BASE = 'https://api.yingdao.com';
+    var _keyId = '', _keySecret = '', _token = '', _tokenExpiry = 0;
+
+    function loadCreds() {
+      try {
+        _keyId    = localStorage.getItem(LS_KEY)    || '';
+        _keySecret = localStorage.getItem(LS_SECRET) || '';
+      } catch (e) {}
+    }
+    function saveCreds(id, secret) {
+      _keyId = id; _keySecret = secret; _token = ''; _tokenExpiry = 0;
+      try {
+        localStorage.setItem(LS_KEY, id);
+        localStorage.setItem(LS_SECRET, secret);
+      } catch (e) {}
+    }
+    function clearCreds() {
+      _keyId = ''; _keySecret = ''; _token = ''; _tokenExpiry = 0;
+      try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_SECRET); } catch (e) {}
+    }
+    function hasCreds() { return !!(_keyId && _keySecret); }
+    function maskedId() {
+      if (!_keyId) return '';
+      var parts = _keyId.split('@');
+      var p = parts[0];
+      if (p.length > 4) p = p.slice(0, 4) + '****';
+      return p + (parts[1] ? '@' + parts[1] : '');
+    }
+
+    function ensureToken() {
+      if (_token && Date.now() < _tokenExpiry) return Promise.resolve(_token);
+      var url = BASE + '/oapi/token/v2/token/create?accessKeyId=' +
+        encodeURIComponent(_keyId) + '&accessKeySecret=' + encodeURIComponent(_keySecret);
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw new Error('Token HTTP ' + r.status);
+        return r.json();
+      }).then(function (d) {
+        if (d.code !== 200 || !d.success) throw new Error(d.msg || '获取 token 失败');
+        _token = d.data.accessToken;
+        _tokenExpiry = Date.now() + (d.data.expiresIn - 300) * 1000;
+        return _token;
+      });
+    }
+
+    function post(path, body) {
+      return ensureToken().then(function (tok) {
+        return fetch(BASE + path, {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+      }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (d) {
+        if (d.code !== 200 || !d.success) throw new Error(d.msg || '影刀接口返回失败');
+        return d;
+      });
+    }
+
+    function clientList(page, size)       { return post('/oapi/dispatch/v2/client/list',        { page: page||1, size: size||100 }); }
+    function taskNewestList(size)          { return post('/oapi/dispatch/v2/task/newest/list',   { size: size||50 }); }
+    function taskProcessDetail(tu, ru)     { return post('/oapi/dispatch/v2/task/process/detail',{ taskUuid: tu, robotClientUuid: ru }); }
+    function jobLogSearch(ju, page, size)  { return post('/oapi/dispatch/v2/job/log/search',     { jobUuid: ju, page: page||1, size: size||20 }); }
+    function jobStop(ju)                   { return post('/oapi/dispatch/v2/job/stop',           { jobUuid: ju }); }
+    function jobRetry(ju)                  { return post('/oapi/dispatch/v2/job/retry',          { jobUuid: ju }); }
+    function appQueryList(page, size, kw)  {
+      var b = { page: page||1, size: size||100 };
+      if (kw) b.appName = kw;
+      return post('/oapi/app/open/query/list', b);
+    }
+    function jobStart(robotUuid, accountName) {
+      var uuid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+        var r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+      var b = { robotUuid: robotUuid, idempotentUuid: uuid };
+      if (accountName) b.accountName = accountName;
+      return post('/oapi/dispatch/v2/job/start', b);
+    }
+
+    return {
+      loadCreds: loadCreds, saveCreds: saveCreds, clearCreds: clearCreds,
+      hasCreds: hasCreds, maskedId: maskedId,
+      clientList: clientList, taskNewestList: taskNewestList,
+      taskProcessDetail: taskProcessDetail, jobLogSearch: jobLogSearch,
+      jobStop: jobStop, jobRetry: jobRetry,
+      appQueryList: appQueryList, jobStart: jobStart
+    };
+  })();
+
+  /* ═══════════════════════════════════════════
+     数据聚合（端口自 aggregator.py）
+     ═══════════════════════════════════════════ */
+  var BOT_RUNNING  = { running:1, busy:1, executing:1 };
+  var BOT_IDLE     = { idle:1, online:1, free:1 };
+  var BOT_ERROR    = { error:1, exception:1, fail:1, failed:1 };
+  var BOT_OFFLINE  = { offline:1, disconnected:1, off:1 };
+
+  var RUN_SUCCESS  = { success:1, succeed:1, finished:1, completed:1, done:1, finish:1 };
+  var RUN_FAIL     = { fail:1, failed:1, error:1, exception:1, timeout:1, cancel:1, cancelled:1, stopped:1 };
+  var RUN_RUNNING  = { running:1, executing:1, waiting:1, pending:1, queue:1, dispatching:1 };
+
+  function normBot(s) {
+    s = String(s||'').trim().toLowerCase();
+    if (BOT_RUNNING[s])  return 'running';
+    if (BOT_IDLE[s])     return 'idle';
+    if (BOT_ERROR[s])    return 'error';
+    if (BOT_OFFLINE[s])  return 'offline';
+    return 'unknown';
+  }
+  function normRun(s) {
+    s = String(s||'').trim().toLowerCase();
+    if (RUN_SUCCESS[s])  return 'success';
+    if (RUN_FAIL[s])     return 'fail';
+    if (RUN_RUNNING[s])  return 'running';
+    return 'unknown';
+  }
+
+  function parseTime(v) {
+    if (!v) return null;
+    var t = Date.parse(String(v).replace('T',' ').replace(/-/g,'/').replace(/\.\d+.*$/,''));
+    return isNaN(t) ? null : t;
+  }
+  function durationSec(start, end) {
+    var a = parseTime(start), b = parseTime(end);
+    if (!a || !b || b < a) return 0;
+    return Math.floor((b - a) / 1000);
+  }
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2);
+  }
+  function extractList(payload, keys) {
+    var wanted = (keys||[]).concat(['result','dataList','list','records','jobList','logs']);
+    var seen = {}; var uniq = [];
+    wanted.forEach(function (k) { if (!seen[k]) { seen[k]=1; uniq.push(k); } });
+    var data = payload && payload.data;
+    if (Array.isArray(data)) return data.filter(function(x){return x&&typeof x==='object';});
+    if (data && typeof data === 'object') {
+      for (var i = 0; i < uniq.length; i++) {
+        if (Array.isArray(data[uniq[i]])) return data[uniq[i]].filter(function(x){return x&&typeof x==='object';});
+      }
+    }
+    for (var j = 0; j < uniq.length; j++) {
+      if (Array.isArray(payload[uniq[j]])) return payload[uniq[j]].filter(function(x){return x&&typeof x==='object';});
+    }
+    return [];
+  }
+
+  function buildSnapshot(clientsResp, newestResp) {
+    var bots = extractList(clientsResp, ['dataList']).map(function (raw) {
+      return {
+        uuid:        String(raw.robotClientUuid || raw.robotUuid || ''),
+        name:        String(raw.robotClientName || raw.accountName || '未命名机器人'),
+        ip:          String(raw.clientIp || ''),
+        status:      String(raw.status || 'unknown'),
+        machine_name:String(raw.machineName || ''),
+        current_app: String(raw.description || '')
+      };
+    });
+
+    var today = todayKey();
+    var runs = extractList(newestResp, ['result']).map(function (raw) {
+      var tc = raw.taskClients;
+      var fc = (Array.isArray(tc) && tc.length && tc[0] && typeof tc[0]==='object') ? tc[0] : {};
+      var start = String(raw.startTime || fc.sceneInstStartTime || raw.createTime || '');
+      var end   = String(raw.endTime  || raw.updateTime || '');
+      return {
+        id:            String(raw.taskUuid || raw.jobUuid || ''),
+        app_name:      String(raw.taskName || fc.currentRobotName || raw.robotName || raw.appName || '未命名应用'),
+        status:        String(raw.status || 'unknown'),
+        start_time:    start,
+        end_time:      end,
+        create_time:   String(raw.createTime || ''),
+        remark:        String(raw.remark || ''),
+        screenshot_url:String(raw.screenshotUrl || ''),
+        bot_uuid:      String(fc.robotClientUuid || ''),
+        duration_sec:  durationSec(start, end)
+      };
+    }).filter(function (r) {
+      // 只保留当天
+      var d = String(r.create_time || r.start_time || r.end_time || '').replace('T',' ').slice(0,10);
+      return d === today;
+    });
+
+    var success  = runs.filter(function(r){ return normRun(r.status)==='success'; }).length;
+    var fail     = runs.filter(function(r){ return normRun(r.status)==='fail';    }).length;
+    var terminal = success + fail;
+    var online   = bots.filter(function(b){ var s=normBot(b.status); return s!=='offline'&&s!=='unknown'; }).length;
+
+    return {
+      ts: new Date().toISOString().slice(0,19),
+      date: today,
+      overview: {
+        bot_total:    bots.length,
+        bot_online:   online,
+        runs_today:   runs.length,
+        success_rate: terminal ? Math.round(success / terminal * 100) : 0,
+        error_count:  fail
+      },
+      bots: bots,
+      runs: runs
+    };
+  }
+
+  /* ═══════════════════════════════════════════
+     工具函数
+     ═══════════════════════════════════════════ */
+  function esc(s) {
+    return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function fmtDur(sec) {
+    var s = Math.max(0, Math.round(Number(sec)||0));
+    if (s < 60) return s + 's';
+    var m = Math.floor(s/60), r = s%60;
+    if (m < 60) return r ? m+'m'+r+'s' : m+'m';
+    return Math.floor(m/60)+'h'+(m%60)+'m';
+  }
+  function rel(v) {
+    if (!v) return '';
+    var t = parseTime(v);
+    if (!t) return '';
+    var d = Math.max(0, Math.floor((Date.now()-t)/1000));
+    if (d < 60)    return '刚刚';
+    if (d < 3600)  return Math.floor(d/60)+' 分钟前';
+    if (d < 86400) return Math.floor(d/3600)+' 小时前';
+    return Math.floor(d/86400)+' 天前';
+  }
+  function handled() {
+    try { return JSON.parse(localStorage.getItem(LS_HANDLED)||'[]'); } catch(e){ return []; }
+  }
+  function setHandled(a) {
+    try { localStorage.setItem(LS_HANDLED, JSON.stringify(a.slice(-300))); } catch(e){}
+  }
+  function toast(msg) {
+    var el = $('toast'); el.textContent = msg; el.className = 'toast show';
+    clearTimeout(el._t); el._t = setTimeout(function(){ el.className='toast'; }, 2400);
+  }
+  function conn(ok, text) {
+    $('connPulse').className = 'pulse' + (ok?'':' off');
+    $('connText').textContent = text || (ok?'已连接':'连接中');
+  }
+  function err(msg) {
+    var el = $('errBar'); el.style.display = msg?'block':'none'; el.textContent = msg||'';
+  }
+  function emptyHtml(text) {
+    return '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">' +
+      '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 15h8"/></svg>' + esc(text) + '</div>';
+  }
+
+  var BOT_STYLE = {
+    running:['运行中','b-run','#3b82f6','run'], busy:['运行中','b-run','#3b82f6','run'],
+    idle:['空闲','b-ok','#10b981','idle'],      online:['空闲','b-ok','#10b981','idle'],
+    error:['报错','b-err','#ef4444','err'],      failed:['报错','b-err','#ef4444','err'],
+    offline:['离线','b-off','#94a3b8','off'],    disconnected:['离线','b-off','#94a3b8','off']
+  };
+  var RUN_STYLE = {
+    finish:['成功','b-ok','#10b981','success'],   success:['成功','b-ok','#10b981','success'],
+    error:['失败','b-err','#ef4444','fail'],       fail:['失败','b-err','#ef4444','fail'],
+    stopped:['已停止','b-warn','#d97706','fail'],  timeout:['超时','b-err','#ef4444','fail'],
+    running:['运行中','b-run','#3b82f6','running']
+  };
+  var RETRYABLE = { error:1, fail:1, failed:1, stopped:1, timeout:1, exception:1, cancel:1, cancelled:1 };
+
+  function botStyle(s) { return BOT_STYLE[String(s||'').toLowerCase()] || ['未知','b-off','#94a3b8','off']; }
+  function runStyle(s) { return RUN_STYLE[String(s||'').toLowerCase()] || ['未知','b-off','#94a3b8','unknown']; }
+  function isFail(r)   { return runStyle(r.status)[3] === 'fail'; }
+  function canRetry(r) { return !!RETRYABLE[String(r.status||'').toLowerCase()] && state.allowControl; }
+  function canStop(r)  { return r.status === 'running' && state.allowControl; }
+
+  /* ═══════════════════════════════════════════
+     渲染
+     ═══════════════════════════════════════════ */
+  function renderHero() {
+    var o = state.overview || {};
+    $('hOnline').textContent = o.bot_online  != null ? o.bot_online  : '–';
+    $('hRuns').textContent   = o.runs_today   != null ? o.runs_today   : '–';
+    $('hRate').textContent   = o.success_rate != null ? o.success_rate : '–';
+    $('hErr').textContent    = o.error_count  != null ? o.error_count  : '–';
+    $('heroSub').textContent = (state.ts ? '更新于 ' + state.ts.replace('T',' ').slice(11,19) : '正在连接…') + ' · 仅显示今日';
+  }
+  function renderBots() {
+    var bots = state.bots || [];
+    $('botMeta').textContent = (state.overview.bot_online||0) + '/' + (state.overview.bot_total||0) + ' 在线';
+    $('botList').innerHTML = bots.length ? bots.map(function (b) {
+      var s = botStyle(b.status);
+      var label = (b.name||'?').replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase() || 'R';
+      return '<div class="row"><div class="avatar '+s[3]+'">'+esc(label)+'</div>'+
+        '<div class="row-main"><div class="row-title">'+esc(b.current_app||b.name)+'</div>'+
+        '<div class="row-sub">'+esc(b.name)+' · '+esc(b.ip||'IP 未知')+'</div></div>'+
+        (s[3]==='run'?'<span class="dot live"></span>':'')+
+        '<span class="badge '+s[1]+'">'+s[0]+'</span></div>';
+    }).join('') : emptyHtml('暂无机器人数据');
+    // 更新 botPicker
+    var sel = $('botPicker'), keep = sel.value;
+    var online = bots.filter(function(b){ return botStyle(b.status)[3] !== 'off'; });
+    sel.innerHTML = '<option value="">默认（影刀自动分配）</option>' + online.map(function(b){
+      return '<option value="'+esc(b.name)+'">'+esc(b.name)+' · '+botStyle(b.status)[0]+'</option>';
+    }).join('');
+    if (keep) sel.value = keep;
+  }
+  function opsHtml(r, compact) {
+    var fail = isFail(r);
+    var html = '<div class="ops">' +
+      '<button class="op link" data-act="detail" data-id="'+esc(r.id)+'" data-bot="'+esc(r.bot_uuid)+'">查看详情</button>';
+    if (fail) {
+      html += '<button class="op" data-act="logs" data-id="'+esc(r.id)+'" data-bot="'+esc(r.bot_uuid)+'">错误日志</button>';
+      html += '<button class="op" data-act="shot" data-id="'+esc(r.id)+'" data-bot="'+esc(r.bot_uuid)+'">失败截图</button>';
+      if (canRetry(r)) html += '<button class="op danger" data-act="retry" data-id="'+esc(r.id)+'" data-bot="'+esc(r.bot_uuid)+'">重试流程</button>';
+      if (!compact)    html += '<button class="op" data-act="handle" data-id="'+esc(r.id)+'">标记已处理</button>';
+    }
+    if (canStop(r)) html += '<button class="op danger" data-act="stop" data-id="'+esc(r.id)+'" data-bot="'+esc(r.bot_uuid)+'">停止</button>';
+    html += '</div>';
+    return html;
+  }
+  function renderRuns() {
+    var all = state.runs || [];
+    var list = all.filter(function (r) {
+      if (filter === 'running') return runStyle(r.status)[3] === 'running';
+      if (filter === 'done')    return runStyle(r.status)[3] === 'success';
+      return false;
+    }).slice(0, 25);
+    $('runMeta').textContent = list.length + ' 条';
+    $('runList').innerHTML = list.length ? list.map(function (r) {
+      var s = runStyle(r.status);
+      var meta = [fmtDur(r.duration_sec), rel(r.create_time)].filter(Boolean).join(' · ');
+      return '<div class="tl-row"><div class="tl-rail"><span class="tl-dot" style="background:'+s[2]+'"></span><span class="tl-line"></span></div>'+
+        '<div class="tl-body"><div class="tl-top"><div class="tl-name">'+esc(r.app_name)+'</div>'+
+        '<span class="badge '+s[1]+'">'+s[0]+'</span></div>'+
+        '<div class="tl-meta">'+esc(meta)+'</div>'+
+        (r.remark&&isFail(r)?'<div class="tl-remark">'+esc(r.remark)+'</div>':'')+
+        opsHtml(r,true)+'</div></div>';
+    }).join('') : emptyHtml(filter==='running'?'当前没有运行中的流程':'暂无已完成的流程');
+  }
+  function applyFilter() {
+    var isBots = filter === 'bots';
+    $('cardBots').style.display = isBots ? '' : 'none';
+    $('cardRuns').style.display = isBots ? 'none' : '';
+    $('runTitle').textContent = filter === 'running' ? '运行中的流程' : '已完成的流程';
+    var btns = document.querySelectorAll('[data-filter]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].className = btns[i].getAttribute('data-filter') === filter ? 'on' : '';
+    }
+    renderRuns();
+  }
+  function renderAlarms() {
+    var hs   = handled();
+    var fails = (state.runs||[]).filter(isFail).filter(function(r){ return hs.indexOf(r.id) < 0; });
+    $('alarmMeta').textContent = fails.length + ' 条未处理';
+    var badge = $('tabBadge');
+    badge.style.display = fails.length ? 'block' : 'none';
+    badge.textContent   = fails.length;
+    $('hErr').textContent = fails.length;
+    $('alarmList').innerHTML = fails.length ? fails.map(function(r){
+      var s = runStyle(r.status);
+      return '<div class="alarm-card" style="padding:14px 16px;border-bottom:1px solid var(--border)">'+
+        '<div class="alarm-top"><div><div class="alarm-name">'+esc(r.app_name)+'</div>'+
+        '<div class="alarm-reason">'+esc(r.remark||'未返回错误原因')+'</div>'+
+        '<div class="alarm-time">'+esc(rel(r.create_time)||r.create_time||'')+' · '+esc(fmtDur(r.duration_sec))+'</div></div>'+
+        '<span class="badge '+s[1]+'">'+s[0]+'</span></div>'+
+        opsHtml(r,false)+'</div>';
+    }).join('') : emptyHtml('没有未处理的异常，运行状况良好');
+  }
+  function renderApps() {
+    $('appMeta').textContent = state.appTotal + ' 个流程';
+    $('appList').innerHTML = state.apps.length ? state.apps.map(function(a){
+      return '<div class="app-row"><div class="app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>'+
+        '<div class="row-main"><div class="row-title">'+esc(a.appName)+'</div>'+
+        '<div class="row-sub">'+esc(a.ownerName||'未知负责人')+' · '+esc(String(a.publishTime||'').slice(0,16))+'</div></div>'+
+        '<span class="tag-ver">v'+esc(a.version||'-')+'</span>'+
+        (state.allowControl?'<button class="run-btn" data-act="run" data-id="'+esc(a.appId)+'" data-name="'+esc(a.appName)+'">运行</button>':'')+
+        '</div>';
+    }).join('') : emptyHtml(state.keyword?'没有匹配「'+state.keyword+'」的已发布流程':'暂无已发布流程');
+    $('appMore').style.display = state.apps.length < state.appTotal ? 'inline-block' : 'none';
+  }
+  function renderSettings() {
+    $('setKeyId').textContent    = YD.maskedId() || '–';
+    $('setKeyState').textContent = YD.hasCreds() ? '已配置' : '未配置';
+    $('setInterval').textContent = state.pollSec + ' 秒';
+    $('setControl').textContent  = state.allowControl ? '已启用' : '已关闭';
+    $('intervalInput').value     = state.pollSec;
+    $('allowControl').checked    = state.allowControl;
+  }
+  function render() { renderHero(); renderBots(); renderAlarms(); renderApps(); renderSettings(); applyFilter(); }
+
+  /* ═══════════════════════════════════════════
+     数据拉取
+     ═══════════════════════════════════════════ */
+  function poll() {
+    return Promise.all([ YD.clientList(), YD.taskNewestList() ]).then(function (res) {
+      var snap = buildSnapshot(res[0], res[1]);
+      state.overview = snap.overview;
+      state.bots     = snap.bots;
+      state.runs     = snap.runs;
+      state.date     = snap.date;
+      state.ts       = snap.ts;
+      conn(true); err(''); render();
+    }).catch(function (e) {
+      conn(false, '连接失败');
+      err('数据拉取失败：' + e.message);
+    });
+  }
+
+  /* ═══════════════════════════════════════════
+     应用目录
+     ═══════════════════════════════════════════ */
+  function searchApps(keyword, page, append) {
+    state.keyword = keyword || ''; state.appPage = page;
+    $('appList').innerHTML = '<div class="empty"><span class="spin"></span> 正在搜索已发布流程…</div>';
+    return YD.appQueryList(page, 20, state.keyword).then(function (d) {
+      var raw = extractList(d, []);
+      var apps = raw.filter(function (a) { return a.publishTime && a.appType === 'app'; });
+      // 本地关键字过滤（影刀接口可能不支持服务端搜索）
+      if (state.keyword) {
+        var kw = state.keyword.toLowerCase();
+        apps = apps.filter(function (a) {
+          return String(a.appName||'').toLowerCase().indexOf(kw) >= 0 ||
+                 String(a.ownerName||'').toLowerCase().indexOf(kw) >= 0;
+        });
+      }
+      state.appTotal = append ? state.appTotal : apps.length;
+      state.apps = append ? state.apps.concat(apps) : apps;
+      renderApps();
+    }).catch(function (e) {
+      $('appList').innerHTML = emptyHtml('搜索失败：' + e.message);
+    });
+  }
+
+  /* ═══════════════════════════════════════════
+     详情 / 操作
+     ═══════════════════════════════════════════ */
+  function findRun(id) {
+    return (state.runs||[]).filter(function(r){ return r.id === id; })[0] || {};
+  }
+  function closeOverlays() {
+    $('mask').classList.remove('show'); $('sheet').classList.remove('show');
+    $('dialog').classList.remove('show');
+  }
+  function confirmDo(title, text, okText, safe, fn) {
+    $('dlgTitle').textContent = title;
+    $('dlgText').textContent  = text;
+    $('dlgOk').textContent    = okText;
+    $('dlgOk').className      = 'confirm' + (safe ? ' safe' : '');
+    $('dlgWarn').style.display = safe ? 'none' : 'block';
+    pending = fn;
+    $('mask').classList.add('show'); $('dialog').classList.add('show');
+  }
+  function openSheet(html, title, sub, foot) {
+    $('sheetTitle').textContent = title;
+    $('sheetSub').textContent   = sub;
+    $('sheetBody').innerHTML    = html;
+    $('sheetFoot').innerHTML    = foot;
+    $('mask').classList.add('show'); $('sheet').classList.add('show');
+  }
+  function getJobUuid(id, bot) {
+    return YD.taskProcessDetail(id, bot || '').then(function (d) {
+      var jobs = extractList(d, ['jobList']);
+      return (jobs[0] || {}).jobUuid || '';
+    });
+  }
+  function openDetail(id, bot, focus) {
+    var r = findRun(id); currentRun = r;
+    var s = runStyle(r.status);
+    var foot = (canRetry(r) ? '<button class="btn pri" data-act="retry" data-id="'+esc(id)+'" data-bot="'+esc(bot)+'">重试流程</button>' : '') +
+      '<button class="btn ghost" data-act="shot" data-id="'+esc(id)+'" data-bot="'+esc(bot)+'">查看截图</button>' +
+      '<button class="btn ghost" data-act="close">关闭</button>';
+    var html = '<div class="kv">'+
+      '<div><small>运行状态</small><b style="color:'+s[2]+'">'+s[0]+'</b></div>'+
+      '<div><small>耗时</small><b>'+esc(fmtDur(r.duration_sec))+'</b></div>'+
+      '<div><small>开始时间</small><b>'+esc(String(r.create_time||'–').slice(5,16))+'</b></div>'+
+      '<div><small>运行编号</small><b>'+esc(String(id).slice(0,8))+'…</b></div></div>'+
+      '<div class="block-title">错误信息</div>'+
+      '<div class="error-box" id="detailRemark">正在加载…</div>'+
+      '<div class="block-title">错误日志</div><div id="detailLogs"><div class="empty">正在加载…</div></div>'+
+      '<div class="block-title">失败截图</div><div id="detailShot"><div class="empty">正在加载…</div></div>';
+    openSheet(html, r.app_name||'运行详情', rel(r.create_time)+' · '+s[0], foot);
+    if (focus === 'logs') setTimeout(function(){ $('sheet').scrollTop = 320; }, 260);
+
+    // 并行拉详情和日志
+    var detailP = YD.taskProcessDetail(id, bot||'').catch(function(){ return {}; });
+    detailP.then(function (d) {
+      var jobs = extractList(d, ['jobList']);
+      var job = jobs[0] || {};
+      $('detailRemark').textContent = job.remark || r.remark || '影刀未返回错误备注';
+      var shot = job.screenshotUrl || '';
+      $('detailShot').innerHTML = shot ?
+        '<img class="shot-thumb" src="'+esc(shot)+'" alt="失败截图" data-act="viewer" data-url="'+esc(shot)+'">' :
+        '<div class="empty">该任务未返回错误截图</div>';
+      // 拿到 jobUuid 后再查日志
+      var ju = job.jobUuid || '';
+      if (!ju) { $('detailLogs').innerHTML = emptyHtml('无法获取 jobUuid，日志不可查'); return; }
+      return YD.jobLogSearch(ju).then(function (ld) {
+        var logs = extractList(ld, ['logs']);
+        $('detailLogs').innerHTML = logs.length ? logs.map(function(l){
+          var bad = /错误|异常|error|fail/i.test(l.level||'');
+          return '<div class="log-item'+(bad?' is-err':'')+'">'+
+            '<span class="log-time">'+esc(String(l.time||'').slice(11,19)||'–')+'</span>'+
+            '<span class="log-text">'+esc(l.text||l.content||'')+'</span></div>';
+        }).join('') : emptyHtml('暂无日志');
+      });
+    }).catch(function (e) {
+      $('detailRemark').textContent = '详情加载失败：' + e.message;
+      $('detailLogs').innerHTML = '<div class="empty">日志加载失败</div>';
+    });
+  }
+  function openShot(id, bot) {
+    toast('正在获取失败截图…');
+    YD.taskProcessDetail(id, bot||'').then(function (d) {
+      var jobs = extractList(d, ['jobList']);
+      var url = '';
+      for (var i = 0; i < jobs.length; i++) { if (jobs[i].screenshotUrl) { url = jobs[i].screenshotUrl; break; } }
+      if (!url) { toast('该任务未返回错误截图'); return; }
+      $('viewerImg').src = url; $('viewerTip').textContent = '错误现场截图 · 点击外部关闭';
+      $('viewer').classList.add('show');
+    }).catch(function(){ toast('截图获取失败'); });
+  }
+  function doRetry(id, bot) {
+    var r = findRun(id);
+    confirmDo('重试这个异常流程？', '将重新运行「'+(r.app_name||id)+'」，影刀会在原机器人上重跑该任务。',
+      '确认重试', false, function () {
+        toast('正在获取 jobUuid…');
+        getJobUuid(id, bot).then(function (ju) {
+          if (!ju) { toast('无法获取 jobUuid，重试失败'); return; }
+          toast('正在发送重试指令…');
+          return YD.jobRetry(ju).then(function () {
+            toast('已重试'); closeOverlays(); poll();
+          });
+        }).catch(function (e) { toast('重试失败：'+e.message); });
+      });
+  }
+  function doRun(appId, appName) {
+    var account = $('botPicker').value || '';
+    confirmDo('运行这个流程？', '「'+appName+'」'+(account?' 将在 '+account+' 上启动。':' 将由影刀自动分配机器人启动。'),
+      '确认运行', false, function () {
+        toast('正在启动…');
+        YD.jobStart(appId, account).then(function () {
+          toast('已启动'); closeOverlays(); setTab('board'); poll();
+        }).catch(function (e) { toast('启动失败：'+e.message); });
+      });
+  }
+  function doStop(id, bot) {
+    var r = findRun(id);
+    confirmDo('停止运行中的应用？', '「'+(r.app_name||id)+'」会被中断，业务任务可能未完成，且不可撤销。',
+      '确认停止', false, function () {
+        toast('正在获取 jobUuid…');
+        getJobUuid(id, bot).then(function (ju) {
+          if (!ju) { toast('无法获取 jobUuid，停止失败'); return; }
+          return YD.jobStop(ju).then(function () {
+            toast('已发送停止指令'); poll();
+          });
+        }).catch(function (e) { toast('停止失败：'+e.message); });
+      });
+  }
+
+  /* ═══════════════════════════════════════════
+     轮询
+     ═══════════════════════════════════════════ */
+  function startPolling() {
+    stopPolling();
+    poll();
+    pollTimer = setInterval(poll, state.pollSec * 1000);
+  }
+  function stopPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  /* ═══════════════════════════════════════════
+     Tab / Gate
+     ═══════════════════════════════════════════ */
+  function setTab(name) {
+    tab = name;
+    ['board','alarm','apps','settings'].forEach(function(n){
+      $('panel-'+n).style.display = n === name ? '' : 'none';
+    });
+    var tabs = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].className = 'tab' + (tabs[i].getAttribute('data-tab') === name ? ' on' : '');
+    }
+    if (name === 'apps' && !state.apps.length) searchApps('', 1, false);
+    if (name === 'settings') renderSettings();
+    window.scrollTo(0, 0);
+  }
+  function showGate(msg) {
+    $('gate').classList.add('show');
+    $('gateMsg').textContent = msg || '';
+  }
+  function hideGate() { $('gate').classList.remove('show'); }
+  function loadSettings() {
+    try {
+      var iv = parseInt(localStorage.getItem(LS_INTERVAL), 10);
+      state.pollSec = (iv >= 3 && iv <= 60) ? iv : 5;
+      state.allowControl = localStorage.getItem(LS_CONTROL) !== '0';
+    } catch(e){}
+  }
+  function saveSettings() {
+    try {
+      localStorage.setItem(LS_INTERVAL, String(state.pollSec));
+      localStorage.setItem(LS_CONTROL, state.allowControl ? '1' : '0');
+    } catch(e){}
+  }
+
+  /* ═══════════════════════════════════════════
+     事件委托
+     ═══════════════════════════════════════════ */
+  document.addEventListener('click', function (e) {
+    var tabEl = e.target.closest && e.target.closest('.tab');
+    if (tabEl) { setTab(tabEl.getAttribute('data-tab')); return; }
+    var seg = e.target.closest && e.target.closest('[data-filter]');
+    if (seg) { filter = seg.getAttribute('data-filter'); applyFilter(); return; }
+    var el = e.target.closest && e.target.closest('[data-act]');
+    if (!el) {
+      if (e.target.id === 'mask') { closeOverlays(); $('viewer').classList.remove('show'); }
+      return;
+    }
+    var act = el.getAttribute('data-act'), id = el.getAttribute('data-id')||'', bot = el.getAttribute('data-bot')||'';
+    switch (act) {
+      case 'refresh': poll(); toast('已刷新'); break;
+      case 'go-apps': setTab('apps'); break;
+      case 'detail': closeOverlays(); openDetail(id, bot); break;
+      case 'logs':   closeOverlays(); openDetail(id, bot, 'logs'); break;
+      case 'shot':   openShot(id, bot); break;
+      case 'retry':  doRetry(id, bot); break;
+      case 'run':    doRun(id, el.getAttribute('data-name')||''); break;
+      case 'stop':   doStop(id, bot); break;
+      case 'handle': {
+        var hs = handled(); if (hs.indexOf(id) < 0) hs.push(id);
+        setHandled(hs); renderAlarms(); toast('已标记处理'); break;
+      }
+      case 'clear-handled': setHandled([]); renderAlarms(); toast('已恢复全部异常'); break;
+      case 'clear-search': $('appSearch').value=''; searchApps('',1,false); break;
+      case 'app-refresh': searchApps(state.keyword,1,false); toast('目录已刷新'); break;
+      case 'app-more': searchApps(state.keyword, state.appPage+1, true); break;
+      case 'viewer': $('viewerImg').src = el.getAttribute('data-url'); $('viewer').classList.add('show'); break;
+      case 'viewer-close': $('viewer').classList.remove('show'); $('viewerImg').src=''; break;
+      case 'close': closeOverlays(); break;
+      case 'dlg-cancel': pending=null; closeOverlays(); break;
+      case 'dlg-ok': { var fn=pending; pending=null; closeOverlays(); if(fn) fn(); break; }
+
+      /* ---- 凭证 ---- */
+      case 'gate-connect': {
+        var kid = ($('gateKeyId').value||'').trim();
+        var ksec = ($('gateKeySecret').value||'').trim();
+        if (!kid || !ksec) { $('gateMsg').textContent = '请填写 AccessKey ID 与 Secret'; break; }
+        $('gateBtn').disabled = true; $('gateMsg').textContent = '';
+        // 先测试连通性
+        YD.saveCreds(kid, ksec);
+        YD.clientList(1, 1).then(function () {
+          $('gateBtn').disabled = false;
+          hideGate(); loadSettings(); setTab(tab); startPolling();
+        }).catch(function (e) {
+          $('gateBtn').disabled = false;
+          $('gateMsg').textContent = '连接失败：' + e.message + '，请检查凭证是否正确';
+          YD.clearCreds();
+        });
+        break;
+      }
+      case 'edit-credentials':
+        showGate('');
+        $('gateKeyId').value = ''; $('gateKeySecret').value = '';
+        break;
+      case 'clear-credentials':
+        confirmDo('清除凭证？', '将删除本地存储的影刀 API 凭证，需要重新输入才能使用。', '确认清除', true, function () {
+          YD.clearCreds(); stopPolling();
+          state.bots=[]; state.runs=[]; state.overview={};
+          render(); showGate('');
+        });
+        break;
+
+      /* ---- 设置 ---- */
+      case 'save-interval': {
+        var iv = parseInt($('intervalInput').value, 10);
+        if (isNaN(iv) || iv < 3 || iv > 60) { toast('请输入 3–60 之间的整数'); break; }
+        state.pollSec = iv; saveSettings(); renderSettings();
+        startPolling(); toast('轮询间隔已保存');
+        break;
+      }
+      case 'save-control': {
+        state.allowControl = $('allowControl').checked;
+        saveSettings(); renderSettings(); render(); toast('远程控制设置已保存');
+        break;
+      }
+    }
+  });
+
+  $('appSearch').addEventListener('input', function () {
+    clearTimeout(window._searchT);
+    window._searchT = setTimeout(function(){ searchApps($('appSearch').value.trim(), 1, false); }, 320);
+  });
+  $('appSearch').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { clearTimeout(window._searchT); searchApps(this.value.trim(), 1, false); }
+  });
+  $('gateKeySecret').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') document.querySelector('[data-act="gate-connect"]').click();
+  });
+  $('gateKeyId').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') $('gateKeySecret').focus();
+  });
+
+  /* ═══════════════════════════════════════════
+     启动
+     ═══════════════════════════════════════════ */
+  YD.loadCreds();
+  loadSettings();
+  if (YD.hasCreds()) {
+    hideGate(); setTab(tab); startPolling();
+  } else {
+    showGate('');
+  }
+})();
+</script>
+</body>
+</html>
+</body>
+</html>
