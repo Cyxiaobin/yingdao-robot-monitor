@@ -339,7 +339,7 @@
       </div>
       <div class="picker">
         <label>运行到</label>
-        <select id="botPicker"><option value="">默认（影刀自动分配）</option></select>
+        <select id="botPicker"><option value="">请选择运行机器人</option></select>
       </div>
       <div class="card">
         <div class="card-head"><div class="card-title">
@@ -782,7 +782,7 @@
     // 更新 botPicker
     var sel = $('botPicker'), keep = sel.value;
     var online = bots.filter(function(b){ return botStyle(b.status)[3] !== 'off'; });
-    sel.innerHTML = '<option value="">默认（影刀自动分配）</option>' + online.map(function(b){
+    sel.innerHTML = '<option value="">请选择运行机器人</option>' + online.map(function(b){
       return '<option value="'+esc(b.name)+'">'+esc(b.name)+' · '+botStyle(b.status)[0]+'</option>';
     }).join('');
     if (keep) sel.value = keep;
@@ -1018,6 +1018,7 @@
   }
   function doRun(appId, appName) {
     var account = $('botPicker').value || '';
+    if (!account) { toast('请先选择运行机器人'); return; }
     confirmDo('运行这个流程？', '「'+appName+'」'+(account?' 将在 '+account+' 上启动。':' 将由影刀自动分配机器人启动。'),
       '确认运行', false, function () {
         toast('正在启动…');
